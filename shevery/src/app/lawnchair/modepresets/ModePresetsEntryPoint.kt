@@ -9,6 +9,7 @@ import app.lawnchair.ui.preferences.components.controls.PreferenceCategory
 import app.lawnchair.ui.preferences.navigation.ModePresets
 import app.lawnchair.ui.preferences.navigation.PreferenceRootRoute
 import com.android.launcher3.R
+import dev.kdrag0n.monet.theme.ColorScheme
 
 object ModePresetsEntryPoint {
 
@@ -53,6 +54,9 @@ object ModePresetsEntryPoint {
     ) {
         FoldingAppMenuHelper.attach(popup, actionsContainer, shortcutsContainer)
     }
+
+    @JvmStatic
+    fun transformColorScheme(scheme: ColorScheme): ColorScheme = PixelRichColorScheme(scheme)
 
     @Composable
     fun Screen(modifier: Modifier = Modifier) {

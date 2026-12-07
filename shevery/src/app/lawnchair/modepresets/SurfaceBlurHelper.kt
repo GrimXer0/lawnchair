@@ -456,19 +456,10 @@ object SurfaceBlurHelper {
         initialDepth: Float,
     ) {
         try {
+            // Drive DepthController cleanly (which blurs both the live wallpaper and workspace
+            // targets natively without fighting BaseDepthControllerImpl's own RenderEffect).
             val targetDepth = initialDepth + (1f - initialDepth) * progress
             launcher.depthController.stateDepth.value = targetDepth
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val radius = WIDGETS_MAX_BLUR_PX * progress
-                val effect = if (radius >= 1f) {
-                    RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
-                } else {
-                    null
-                }
-                launcher.workspace?.setRenderEffect(effect)
-                launcher.hotseat?.setRenderEffect(effect)
-            }
         } catch (_: Throwable) {
         }
     }
@@ -476,10 +467,6 @@ object SurfaceBlurHelper {
     private fun clearWidgetsBackdropBlur(launcher: LawnchairLauncher, initialDepth: Float) {
         try {
             launcher.depthController.stateDepth.value = initialDepth
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                launcher.workspace?.setRenderEffect(null)
-                launcher.hotseat?.setRenderEffect(null)
-            }
         } catch (_: Throwable) {
         }
     }

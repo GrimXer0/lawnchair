@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PatternMatcher
 import androidx.core.graphics.ColorUtils
+import app.lawnchair.modepresets.ModePresetsEntryPoint
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.color.AndroidColor
@@ -69,7 +70,8 @@ class ThemeProvider @Inject constructor(
 
     init {
         if (Utilities.ATLEAST_S) {
-            colorSchemeMap[Pair(0, Style.TONAL_SPOT)] = SystemColorScheme(context)
+            colorSchemeMap[Pair(0, Style.TONAL_SPOT)] =
+                ModePresetsEntryPoint.transformColorScheme(SystemColorScheme(context))
             registerOverlayChangedListener()
         }
         wallpaperManager.addOnChangeListener(wallpaperColorsChangedListener)
@@ -90,7 +92,8 @@ class ThemeProvider @Inject constructor(
         packageFilter.addDataSchemeSpecificPart("android", PatternMatcher.PATTERN_LITERAL)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                colorSchemeMap[Pair(0, Style.TONAL_SPOT)] = SystemColorScheme(context)
+                colorSchemeMap[Pair(0, Style.TONAL_SPOT)] =
+                    ModePresetsEntryPoint.transformColorScheme(SystemColorScheme(context))
                 if (accentColor is ColorOption.SystemAccent) {
                     notifyColorSchemeChanged()
                 }
@@ -124,7 +127,7 @@ class ThemeProvider @Inject constructor(
     ): ColorScheme {
         val key = Pair(colorInt, colorStyle)
         return colorSchemeMap.computeIfAbsent(key) {
-            MonetColorSchemeCompat(colorInt, colorStyle)
+            ModePresetsEntryPoint.transformColorScheme(MonetColorSchemeCompat(colorInt, colorStyle))
         }
     }
 

@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.lawnchair.ui.preferences.navigation.PreferenceRootRoute
+import dev.kdrag0n.monet.theme.ColorScheme
 
 object ModePresetsEntryPoint {
 
@@ -33,6 +34,9 @@ object ModePresetsEntryPoint {
         actionsContainer: ViewGroup?,
         shortcutsContainer: ViewGroup?,
     ) = Unit
+
+    @JvmStatic
+    fun transformColorScheme(scheme: ColorScheme): ColorScheme = scheme
 
     @Composable
     fun Screen(modifier: Modifier = Modifier) = Unit
