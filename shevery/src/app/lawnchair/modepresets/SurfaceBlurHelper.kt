@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import androidx.core.graphics.ColorUtils
+import androidx.recyclerview.widget.RecyclerView
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.R
@@ -27,10 +28,12 @@ import com.android.systemui.shared.system.BlurUtils
 object SurfaceBlurHelper {
 
     private const val TAG = "SurfaceBlurHelper"
-    private const val WIDGETS_MAX_BLUR_PX = 42f
+    private const val WIDGETS_MAX_BLUR_PX = 52f
     private const val POPUP_BLUR_RADIUS_PX = 84
     private const val POPUP_CORNER_RADIUS_DP = 28f
     private const val WIDGETS_TOP_CORNER_RADIUS_DP = 28f
+    private const val WIDGETS_SHEET_ALPHA = 142 // ~56% translucent Material You glass
+    private const val WIDGETS_CARD_ALPHA = 98   // ~38% translucent card over blurred sheet
 
     fun attachWidgetsBlur(sheet: ViewGroup, content: ViewGroup) {
         if (!BlurUtils.supportsBlursOnWindows()) return
@@ -40,7 +43,7 @@ object SurfaceBlurHelper {
         // Translucent Material You frosted-glass background for the Widgets sheet.
         val sheetBg = createTranslucentSurfaceDrawable(
             context = context,
-            alpha = 166, // ~65% translucent so blurred wallpaper tones bleed through smoothly
+            alpha = WIDGETS_SHEET_ALPHA,
             topCornerDp = WIDGETS_TOP_CORNER_RADIUS_DP,
             bottomCornerDp = 0f,
         )
@@ -195,6 +198,17 @@ object SurfaceBlurHelper {
 
     private fun styleWidgetsInnerSurfaces(sheet: ViewGroup) {
         val context = sheet.context
+
+        // Remove opaque solid backgrounds on sticky header / search container / tab bar
+        // so the blurred wallpaper glows smoothly behind every chrome element.
+        sheet.findViewById<View>(R.id.search_bar_container)?.apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            elevation = 0f
+        }
+        sheet.findViewById<View>(R.id.search_and_recommendations_container)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.findViewById<View>(R.id.tabs)?.setBackgroundColor(Color.TRANSPARENT)
+
+        // Translucent frosted Material You search bar pill.
         val searchBg = ColorTokens.SearchboxHighlightBlur.resolveColor(context)
         sheet.findViewById<View>(R.id.widgets_search_bar)?.let { searchBar ->
             searchBar.background = GradientDrawable().apply {
@@ -203,13 +217,83 @@ object SurfaceBlurHelper {
                 setColor(searchBg)
             }
         }
+
+        // Translucent frosted card for recommendations (widgets inside stay 100% sharp).
         sheet.findViewById<View>(R.id.widget_recommendations_container)?.let { recContainer ->
-            recContainer.background = createTranslucentSurfaceDrawable(
+            recContainer.background = createTranslucentCardDrawable(
                 context = context,
-                alpha = 96,
-                topCornerDp = 24f,
-                bottomCornerDp = 24f,
+                alpha = WIDGETS_CARD_ALPHA,
+                cornerDp = 28f,
             )
+        }
+
+        // Make every app header row and widget table container in all RecyclerViews translucent
+        // frosted glass while leaving the actual WidgetCell previews crisp and untouched.
+        attachRecyclerViewGlassStyling(sheet)
+    }
+
+    private fun attachRecyclerViewGlassStyling(root: ViewGroup) {
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i) ?: continue
+            if (child is RecyclerView) {
+                child.setBackgroundColor(Color.TRANSPARENT)
+                // Style already-attached children.
+                for (j in 0 until child.childCount) {
+                    applyFrostedBackgroundToWidgetListItem(child.getChildAt(j))
+                }
+                // Style every future recycled/bound header & table container.
+                child.addOnChildAttachStateChangeListener(
+                    object : RecyclerView.OnChildAttachStateChangeListener {
+                        override fun onChildViewAttachedToWindow(view: View) {
+                            applyFrostedBackgroundToWidgetListItem(view)
+                            // Re-apply after bind/state updates (e.g. expand/collapse).
+                            view.post { applyFrostedBackgroundToWidgetListItem(view) }
+                        }
+
+                        override fun onChildViewDetachedFromWindow(view: View) = Unit
+                    },
+                )
+            } else if (child is ViewGroup) {
+                attachRecyclerViewGlassStyling(child)
+            }
+        }
+    }
+
+    private fun applyFrostedBackgroundToWidgetListItem(view: View) {
+        if (view.id == R.id.widgets_list_header || view.id == R.id.widgets_table) {
+            // Mutate and lower alpha on the existing StateList/LayerDrawable so Lawnchair's
+            // rounded top/middle/bottom corners and expand/collapse states are preserved,
+            // while letting the blurred backdrop bleed through cleanly.
+            val bg = view.background?.mutate()
+            if (bg != null) {
+                bg.alpha = WIDGETS_CARD_ALPHA
+                view.background = bg
+            } else {
+                view.background = createTranslucentCardDrawable(
+                    context = view.context,
+                    alpha = WIDGETS_CARD_ALPHA,
+                    cornerDp = 24f,
+                )
+            }
+            view.elevation = 0f
+        }
+    }
+
+    private fun createTranslucentCardDrawable(
+        context: Context,
+        alpha: Int,
+        cornerDp: Float,
+    ): GradientDrawable {
+        val baseColor = try {
+            ColorTokens.SurfaceContainerHighest.resolveColor(context)
+        } catch (_: Throwable) {
+            ColorTokens.Surface.resolveColor(context)
+        }
+        val r = dp(context, cornerDp)
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = r
+            setColor(ColorUtils.setAlphaComponent(baseColor, alpha))
         }
     }
 
