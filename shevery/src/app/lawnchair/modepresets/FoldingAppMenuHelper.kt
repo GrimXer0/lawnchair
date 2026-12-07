@@ -27,12 +27,13 @@ import com.google.android.msdl.data.model.MSDLToken
  * Turns the app long-press popup (`PopupContainerWithArrow`) into an Android 16-style
  * folding accordion menu between **Actions** and **Shortcuts**.
  *
- * Uses a single shared toggle pill that physically glides between the top and bottom of the
- * popup while the newly selected section expands directly out from the moving pill's edge.
+ * Uses a single shared toggle pill that glides straight from its exact previous window Y to its
+ * new window Y while the newly selected options card stays anchored to the moving pill's edge
+ * and expands cleanly via `clipBounds`.
  */
 object FoldingAppMenuHelper {
 
-    private const val ANIM_DURATION_MS = 320L
+    private const val ANIM_DURATION_MS = 280L
     private val EMPHASIZED_INTERPOLATOR = PathInterpolator(0.2f, 0f, 0f, 1f)
 
     private val PILL_BG_TOKEN = ColorTokens.PopupColorPrimary
@@ -58,9 +59,9 @@ object FoldingAppMenuHelper {
         val shortcutsIndex = popup.indexOfChild(shortcutsContainer)
         if (actionsIndex < 0 || shortcutsIndex < 0) return
 
-        // Disable default LayoutTransition so our custom pill-glide + clip-expand animation
-        // has complete control without fighting Android's default fade/change animators.
+        // Clear LayoutTransition both now and after loadAppShortcuts() posts its own LayoutTransition.
         popup.layoutTransition = null
+        popup.post { popup.layoutTransition = null }
 
         val pillWidth = context.resources.getDimensionPixelSize(R.dimen.bg_popup_item_width)
         val gapPx = dp(context, 4f).toInt()
@@ -76,6 +77,7 @@ object FoldingAppMenuHelper {
         // Initial state: Shortcuts expanded, Actions folded into the single shared pill at the top.
         var showingShortcuts = true
         var activeAnimator: ValueAnimator? = null
+        val loc = IntArray(2)
 
         popup.addView(pill.root, actionsIndex)
         applyPillMargins(pill.root, topMargin = 0, bottomMargin = gapPx)
@@ -85,9 +87,13 @@ object FoldingAppMenuHelper {
         fun toggleFold() {
             MSDLPlayerWrapper.INSTANCE.get(context).playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
             activeAnimator?.cancel()
+            // Guarantee Android's default LayoutTransition never runs concurrently with our glide.
+            popup.layoutTransition = null
 
-            // Snapshot the pill's current Y position in the popup before re-ordering.
-            val oldPillY = pill.root.y
+            // Capture the pill's exact current Y on screen BEFORE re-ordering or resizing the popup.
+            pill.root.getLocationInWindow(loc)
+            val oldPillScreenY = loc[1]
+
             showingShortcuts = !showingShortcuts
 
             // Move the shared pill to the opposite side and swap visible containers.
@@ -110,7 +116,13 @@ object FoldingAppMenuHelper {
                 pill.titleView.text = shortcutsLabel
             }
 
-            // Spin the expand icon inside the pill as it glides across.
+            // Reset any leftover transform/clip on the hidden container.
+            val hiddenView = if (showingShortcuts) actionsContainer else shortcutsContainer
+            hiddenView.translationY = 0f
+            hiddenView.alpha = 1f
+            hiddenView.clipBounds = null
+
+            // Rotate the expand icon smoothly as the pill moves.
             val targetRotation = if (showingShortcuts) 0f else 180f
             pill.iconView.animate()
                 .rotation(targetRotation)
@@ -121,32 +133,31 @@ object FoldingAppMenuHelper {
             val expandingView = if (showingShortcuts) shortcutsContainer else actionsContainer
             val clipRect = Rect()
 
-            // Wait for the new layout pass, then glide the pill from its old position to its new
-            // position while revealing the expanding section directly from the moving pill's edge.
             popup.viewTreeObserver.addOnPreDrawListener(
                 object : ViewTreeObserver.OnPreDrawListener {
                     override fun onPreDraw(): Boolean {
                         popup.viewTreeObserver.removeOnPreDrawListener(this)
 
-                        val newPillTop = pill.root.top.toFloat()
-                        val deltaY = oldPillY - newPillTop
                         val expandW = expandingView.width
                         val expandH = expandingView.height
                         if (expandW <= 0 || expandH <= 0) return true
 
-                        val startPillTranslationY = if (kotlin.math.abs(deltaY) > 1f) {
-                            deltaY
-                        } else {
-                            if (showingShortcuts) expandH.toFloat() else -expandH.toFloat()
-                        }
+                        // Measure the pill's new on-screen Y after layout (accounting for any popup
+                        // anchor shift when the popup grows/shrinks above the icon).
+                        pill.root.translationY = 0f
+                        pill.root.getLocationInWindow(loc)
+                        val newPillScreenY = loc[1]
+                        val deltaY = (oldPillScreenY - newPillScreenY).toFloat()
 
-                        // Set initial frame state so there is zero flash before the animator ticks.
-                        pill.root.translationY = startPillTranslationY
+                        // Start the pill at the exact screen pixel it occupied when tapped,
+                        // and glue the expanding card's emerging edge directly to the pill.
+                        pill.root.translationY = deltaY
+                        expandingView.translationY = deltaY
                         expandingView.alpha = 0f
-                        updateRevealClip(
+                        updateClipFromPillEdge(
                             expandingView = expandingView,
                             clipRect = clipRect,
-                            expandFromTop = showingShortcuts,
+                            expandDownwardFromPill = showingShortcuts,
                             fraction = 0f,
                             width = expandW,
                             height = expandH,
@@ -157,19 +168,14 @@ object FoldingAppMenuHelper {
                             interpolator = EMPHASIZED_INTERPOLATOR
                             addUpdateListener { anim ->
                                 val t = anim.animatedValue as Float
-                                pill.root.translationY = startPillTranslationY * (1f - t)
-                                expandingView.alpha = (t * 1.4f).coerceAtMost(1f)
-                                // Slide the revealed content slightly along with the pill edge.
-                                val contentSlide = if (showingShortcuts) {
-                                    -dp(context, 12f) * (1f - t)
-                                } else {
-                                    dp(context, 12f) * (1f - t)
-                                }
-                                expandingView.translationY = contentSlide
-                                updateRevealClip(
+                                val currentTransY = deltaY * (1f - t)
+                                pill.root.translationY = currentTransY
+                                expandingView.translationY = currentTransY
+                                expandingView.alpha = (t * 1.6f).coerceAtMost(1f)
+                                updateClipFromPillEdge(
                                     expandingView = expandingView,
                                     clipRect = clipRect,
-                                    expandFromTop = showingShortcuts,
+                                    expandDownwardFromPill = showingShortcuts,
                                     fraction = t,
                                     width = expandW,
                                     height = expandH,
@@ -205,21 +211,21 @@ object FoldingAppMenuHelper {
         pill.root.setOnClickListener { toggleFold() }
     }
 
-    private fun updateRevealClip(
+    private fun updateClipFromPillEdge(
         expandingView: View,
         clipRect: Rect,
-        expandFromTop: Boolean,
+        expandDownwardFromPill: Boolean,
         fraction: Float,
         width: Int,
         height: Int,
     ) {
-        val revealedHeight = (height * fraction).toInt().coerceIn(0, height)
-        if (expandFromTop) {
-            // Pill is gliding UP from bottom to top; reveal Shortcuts upward right behind the pill.
-            clipRect.set(0, height - revealedHeight, width, height)
+        val revealed = (height * fraction).toInt().coerceIn(0, height)
+        if (expandDownwardFromPill) {
+            // Pill sits at the top of Shortcuts; Shortcuts emerges downward from the pill's bottom edge.
+            clipRect.set(0, 0, width, revealed)
         } else {
-            // Pill is gliding DOWN from top to bottom; reveal Actions downward right behind the pill.
-            clipRect.set(0, 0, width, revealedHeight)
+            // Pill sits at the bottom of Actions; Actions emerges upward from the pill's top edge.
+            clipRect.set(0, height - revealed, width, height)
         }
         expandingView.clipBounds = clipRect
     }
