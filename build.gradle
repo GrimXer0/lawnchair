@@ -282,6 +282,11 @@ android {
             isDefault true
         }
 
+        shevery {
+            applicationId "app.lawnchair.shevery"
+            dimension "channel"
+        }
+
         configureEach {
             resValue("string", "launcher_component", "${applicationId}/app.lawnchair.LawnchairLauncher")
         }
@@ -317,11 +322,27 @@ android {
 
         github {
             manifest.srcFile "github/AndroidManifest.xml"
+            java.srcDirs = ['shevery-noop/src']
+            kotlin.directories.addAll('shevery-noop/src')
         }
 
         nightly {
             manifest.srcFile "nightly/AndroidManifest.xml"
             res.srcDirs = ["nightly/res"]
+            java.srcDirs = ['shevery-noop/src']
+            kotlin.directories.addAll('shevery-noop/src')
+        }
+
+        play {
+            java.srcDirs = ['shevery-noop/src']
+            kotlin.directories.addAll('shevery-noop/src')
+        }
+
+        shevery {
+            manifest.srcFile "shevery/AndroidManifest.xml"
+            res.srcDirs = ["shevery/res"]
+            java.srcDirs = ['shevery/src']
+            kotlin.directories.addAll('shevery/src')
         }
 
         lawnWithQuickstepGithub {
@@ -333,6 +354,10 @@ android {
         }
 
         lawnWithQuickstepPlay {
+            manifest.srcFile "quickstep/AndroidManifest-launcher.xml"
+        }
+
+        lawnWithQuickstepShevery {
             manifest.srcFile "quickstep/AndroidManifest-launcher.xml"
         }
 
@@ -473,6 +498,8 @@ dependencies {
     ksp libs.room.compiler
 
     implementation libs.libsu.service
+    sheveryImplementation libs.shevery.api
+    sheveryImplementation libs.shevery.provider
 
     implementation libs.airbnb.lottie
 
@@ -530,10 +557,12 @@ licensee {
     allow(SpdxId.Apache_20)
     allow(SpdxId.BSD_3_Clause)
     allow(SpdxId.GPL_20_or_later)
+    allow(SpdxId.MIT)
     allowDependency(libs.libsu.core)
     allowDependency(libs.libsu.service)
     allowUrl("https://github.com/patrykmichalik/opto/blob/master/LICENSE")
     allowUrl("https://github.com/RikkaApps/HiddenApiRefinePlugin/blob/main/LICENSE")
+    allowUrl("https://github.com/HmnDev-Tech/shevery-api/blob/main/LICENSE")
     allowUrl("https://opensource.org/licenses/mit-license.php")
 
     bundleAndroidAsset = true

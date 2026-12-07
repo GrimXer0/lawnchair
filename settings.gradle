@@ -42,6 +42,7 @@ dependencyResolutionManagement {
         }
         mavenCentral()
         maven { url 'https://jitpack.io' }
+        maven { url 'https://raw.githubusercontent.com/HmnDev-Tech/Shevery-API/maven' }
     }
 }
 

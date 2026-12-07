@@ -83,6 +83,11 @@ data object BackupAndRestore : PreferenceRootRoute, PreferenceDeepLink {
 }
 
 @Serializable
+data object ModePresets : PreferenceRootRoute, PreferenceDeepLink {
+    override val deepLink = "$URI/mode-presets"
+}
+
+@Serializable
 data object Gestures : PreferenceRootRoute, PreferenceDeepLink {
     override val deepLink = "$URI/gestures"
 }

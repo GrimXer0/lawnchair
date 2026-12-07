@@ -1,0 +1,22 @@
+package app.lawnchair.modepresets
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.lawnchair.ui.preferences.navigation.PreferenceRootRoute
+
+object ModePresetsEntryPoint {
+
+    const val SHOW_UPSTREAM_BANNERS: Boolean = true
+
+    fun startMonitoring(context: Context) = Unit
+
+    @Composable
+    fun DashboardCategory(
+        currentRoute: PreferenceRootRoute,
+        onNavigate: (PreferenceRootRoute) -> Unit,
+    ) = Unit
+
+    @Composable
+    fun Screen(modifier: Modifier = Modifier) = Unit
+}

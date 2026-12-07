@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import app.lawnchair.LawnchairApp
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.modepresets.ModePresetsEntryPoint
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.observeAsState
 import app.lawnchair.preferences.preferenceManager
@@ -100,7 +101,9 @@ fun PreferencesDashboard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    SyncLiveInformation()
+    if (ModePresetsEntryPoint.SHOW_UPSTREAM_BANNERS) {
+        SyncLiveInformation()
+    }
     val prefs = preferenceManager()
     val prefs2 = preferenceManager2()
 
@@ -117,11 +120,13 @@ fun PreferencesDashboard(
         backArrowVisible = false,
         actions = { PreferencesOverflowMenu(currentRoute = currentRoute, onNavigate = onNavigate) },
     ) {
-        AnnouncementPreference()
+        if (ModePresetsEntryPoint.SHOW_UPSTREAM_BANNERS) {
+            AnnouncementPreference()
 
-        if (BuildConfig.APPLICATION_ID.contains("nightly") || BuildConfig.DEBUG) {
-            PreferencesDebugWarning()
-            Spacer(modifier = Modifier.height(8.dp))
+            if (BuildConfig.APPLICATION_ID.contains("nightly") || BuildConfig.DEBUG) {
+                PreferencesDebugWarning()
+                Spacer(modifier = Modifier.height(8.dp))
+            }
         }
 
         if (!context.isDefaultLauncher()) {
@@ -218,6 +223,11 @@ fun PreferencesDashboard(
                 iconResource = R.drawable.backup_restore,
                 onNavigate = { onNavigate(BackupAndRestore) },
                 isSelected = currentRoute is BackupAndRestore,
+            )
+
+            ModePresetsEntryPoint.DashboardCategory(
+                currentRoute = currentRoute,
+                onNavigate = onNavigate,
             )
 
             PreferenceCategory(

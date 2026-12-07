@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_presets_label">Mode presets</string>
+    <string name="mode_presets_description">Switch layout and settings automatically by Android Mode via Shevery</string>
+
+    <string name="mode_presets_enable_label">Enable mode presets</string>
+    <string name="mode_presets_enable_description">Automatically switch all Lawnchair settings and home screen layout when Android Modes turn on or off.</string>
+
+    <string name="mode_presets_shevery_heading">Shevery status</string>
+    <string name="mode_presets_shevery_ready">Shevery connected</string>
+    <string name="mode_presets_shevery_ready_desc">Ready to detect Android Modes (Do Not Disturb, Bedtime, Driving, and custom Modes).</string>
+    <string name="mode_presets_shevery_permission_needed">Shevery permission required</string>
+    <string name="mode_presets_shevery_permission_needed_desc">Tap to grant Shevery permission so Lawnchair can detect active Android Modes.</string>
+    <string name="mode_presets_shevery_not_running">Shevery is not running</string>
+    <string name="mode_presets_shevery_not_running_desc">Start Shevery via Wireless debugging or root, then tap Refresh.</string>
+    <string name="mode_presets_shevery_grant_action">Grant permission</string>
+    <string name="mode_presets_refresh">Refresh modes</string>
+
+    <string name="mode_presets_behavior_heading">Behavior</string>
+    <string name="mode_presets_auto_save_label">Auto-save on switch</string>
+    <string name="mode_presets_auto_save_description">Save any layout and settings changes to the active preset before switching to another mode.</string>
+    <string name="mode_presets_active_preset_label">Active preset: %1$s</string>
+    <string name="mode_presets_save_current_action">Save current setup to active preset</string>
+    <string name="mode_presets_save_current_done">Saved current setup to %1$s</string>
+
+    <string name="mode_presets_modes_heading">Detected Android Modes</string>
+    <string name="mode_presets_modes_empty">No Android Modes detected yet. Connect Shevery and tap Refresh.</string>
+    <string name="mode_presets_mode_active_badge">Active</string>
+    <string name="mode_presets_mode_dnd_name">Do Not Disturb</string>
+    <string name="mode_presets_mode_assigned">Preset: %1$s</string>
+    <string name="mode_presets_mode_unassigned">Uses Default preset</string>
+    <string name="mode_presets_assign_dialog_title">Assign preset for %1$s</string>
+    <string name="mode_presets_assign_none">None (use Default preset)</string>
+
+    <string name="mode_presets_presets_heading">Mode presets</string>
+    <string name="mode_presets_default_preset_name">Default</string>
+    <string name="mode_presets_add_mode_preset">Add mode preset</string>
+    <string name="mode_presets_add_mode_preset_description">Pick an Android Mode to create its own layout and settings</string>
+    <string name="mode_presets_pick_mode_title">Choose an Android Mode</string>
+    <string name="mode_presets_all_modes_added">All detected Android Modes already have presets.</string>
+    <string name="mode_presets_mode_active_now">Mode is currently active</string>
+    <string name="mode_presets_mode_auto_switch">Switches automatically when mode turns on</string>
+    <string name="mode_presets_create_preset">Create new preset</string>
+    <string name="mode_presets_create_preset_description">Save a separate layout and full settings profile for a mode</string>
+    <string name="mode_presets_create_dialog_title">New mode preset</string>
+    <string name="mode_presets_rename_dialog_title">Rename preset</string>
+    <string name="mode_presets_preset_name_hint">Preset name (e.g. Bedtime, Work, Driving)</string>
+    <string name="mode_presets_include_wallpaper_label">Include wallpaper</string>
+    <string name="mode_presets_include_wallpaper_description">Save and restore the home screen wallpaper with this preset.</string>
+
+    <string name="mode_presets_badge_active">Active</string>
+    <string name="mode_presets_badge_wallpaper">Wallpaper</string>
+    <string name="mode_presets_preset_modes_summary">Modes: %1$s</string>
+    <string name="mode_presets_preset_no_modes">Not assigned to any mode</string>
+    <string name="mode_presets_preset_default_summary">Used when no mapped mode is active</string>
+
+    <string name="mode_presets_action_switch">Switch to preset</string>
+    <string name="mode_presets_action_save">Overwrite with current setup</string>
+    <string name="mode_presets_action_rename">Rename</string>
+    <string name="mode_presets_action_wallpaper">Include wallpaper</string>
+    <string name="mode_presets_action_delete">Delete preset</string>
+    <string name="mode_presets_delete_confirm_title">Delete %1$s?</string>
+    <string name="mode_presets_delete_confirm_text">This permanently deletes the saved layout and settings for this preset.</string>
+    <string name="mode_presets_switching">Switching to %1$s…</string>
+    <string name="mode_presets_switch_error">Failed to switch preset</string>
+    <string name="mode_presets_create_button">Create</string>
+    <string name="mode_presets_save_button">Save</string>
+    <string name="mode_presets_delete_button">Delete</string>
+</resources>
