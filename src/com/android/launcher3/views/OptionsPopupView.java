@@ -199,7 +199,9 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
         }
 
         popup.show();
-        ModePresetsEntryPoint.attachHoldMenuBlur(popup);
+        if (!shouldAddArrow) {
+            ModePresetsEntryPoint.attachHoldMenuBlur(popup);
+        }
         return popup;
     }
 

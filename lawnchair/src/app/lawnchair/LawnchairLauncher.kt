@@ -395,7 +395,9 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
 
         popup.show()
-        ModePresetsEntryPoint.attachHoldMenuBlur(popup)
+        if (!shouldAddArrow) {
+            ModePresetsEntryPoint.attachHoldMenuBlur(popup)
+        }
         return popup
     }
 
