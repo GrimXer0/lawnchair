@@ -79,6 +79,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import app.lawnchair.modepresets.ModePresetsEntryPoint;
+
 /**
  * A container for shortcuts to deep links associated with an app.
  *
@@ -292,6 +294,8 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
                     R.layout.system_shortcut);
         }
         show();
+        ModePresetsEntryPoint.attachFoldingAppMenu(this, mSystemShortcutContainer,
+                mDeepShortcutContainer);
         loadAppShortcuts(itemInfo);
     }
 
@@ -319,7 +323,8 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
      */
     private void addAllShortcuts(int deepShortcutCount,
             List<SystemShortcut> systemShortcuts) {
-        if (deepShortcutCount + systemShortcuts.size() <= SHORTCUT_COLLAPSE_THRESHOLD) {
+        if (ModePresetsEntryPoint.shouldUseFoldingAppMenu()
+                || deepShortcutCount + systemShortcuts.size() <= SHORTCUT_COLLAPSE_THRESHOLD) {
             // add all system shortcuts including widgets shortcut to same container
             addSystemShortcuts(systemShortcuts,
                     R.layout.system_shortcut_rows_container,

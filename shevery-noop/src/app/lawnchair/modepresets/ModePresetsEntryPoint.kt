@@ -24,6 +24,16 @@ object ModePresetsEntryPoint {
     @JvmStatic
     fun attachHoldMenuBlur(popup: ViewGroup) = Unit
 
+    @JvmStatic
+    fun shouldUseFoldingAppMenu(): Boolean = false
+
+    @JvmStatic
+    fun attachFoldingAppMenu(
+        popup: ViewGroup,
+        actionsContainer: ViewGroup?,
+        shortcutsContainer: ViewGroup?,
+    ) = Unit
+
     @Composable
     fun Screen(modifier: Modifier = Modifier) = Unit
 }

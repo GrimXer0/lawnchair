@@ -42,6 +42,18 @@ object ModePresetsEntryPoint {
         SurfaceBlurHelper.attachHoldMenuBlur(popup)
     }
 
+    @JvmStatic
+    fun shouldUseFoldingAppMenu(): Boolean = true
+
+    @JvmStatic
+    fun attachFoldingAppMenu(
+        popup: ViewGroup,
+        actionsContainer: ViewGroup?,
+        shortcutsContainer: ViewGroup?,
+    ) {
+        FoldingAppMenuHelper.attach(popup, actionsContainer, shortcutsContainer)
+    }
+
     @Composable
     fun Screen(modifier: Modifier = Modifier) {
         ModePresetsScreen(modifier = modifier)

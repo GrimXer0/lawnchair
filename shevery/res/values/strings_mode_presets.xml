@@ -66,4 +66,7 @@
     <string name="mode_presets_create_button">Create</string>
     <string name="mode_presets_save_button">Save</string>
     <string name="mode_presets_delete_button">Delete</string>
+
+    <string name="popup_fold_actions">Actions</string>
+    <string name="popup_fold_shortcuts">Shortcuts</string>
 </resources>
