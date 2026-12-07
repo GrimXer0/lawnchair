@@ -1,6 +1,7 @@
 package app.lawnchair.modepresets
 
 import android.content.Context
+import android.view.ViewGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.lawnchair.ui.preferences.navigation.PreferenceRootRoute
@@ -16,6 +17,12 @@ object ModePresetsEntryPoint {
         currentRoute: PreferenceRootRoute,
         onNavigate: (PreferenceRootRoute) -> Unit,
     ) = Unit
+
+    @JvmStatic
+    fun attachWidgetsBlur(sheet: ViewGroup, content: ViewGroup) = Unit
+
+    @JvmStatic
+    fun attachHoldMenuBlur(popup: ViewGroup) = Unit
 
     @Composable
     fun Screen(modifier: Modifier = Modifier) = Unit

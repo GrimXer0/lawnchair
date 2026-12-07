@@ -94,6 +94,7 @@ import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 import app.lawnchair.font.FontManager;
+import app.lawnchair.modepresets.ModePresetsEntryPoint;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.theme.drawable.DrawableTokens;
 
@@ -219,6 +220,7 @@ public class WidgetsFullSheet extends BaseWidgetSheet
         mContent.setOutlineProvider(mViewOutlineProvider);
         mContent.setClipToOutline(true);
         setupSheet();
+        ModePresetsEntryPoint.attachWidgetsBlur(this, mContent);
     }
 
     protected void setupSheet() {

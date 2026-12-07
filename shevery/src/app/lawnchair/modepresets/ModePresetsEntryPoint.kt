@@ -1,6 +1,7 @@
 package app.lawnchair.modepresets
 
 import android.content.Context
+import android.view.ViewGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,16 @@ object ModePresetsEntryPoint {
             onNavigate = { onNavigate(ModePresets) },
             isSelected = currentRoute is ModePresets,
         )
+    }
+
+    @JvmStatic
+    fun attachWidgetsBlur(sheet: ViewGroup, content: ViewGroup) {
+        SurfaceBlurHelper.attachWidgetsBlur(sheet, content)
+    }
+
+    @JvmStatic
+    fun attachHoldMenuBlur(popup: ViewGroup) {
+        SurfaceBlurHelper.attachHoldMenuBlur(popup)
     }
 
     @Composable

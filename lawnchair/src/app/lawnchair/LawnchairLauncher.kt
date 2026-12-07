@@ -42,6 +42,7 @@ import app.lawnchair.gestures.ui.LawnchairShortcutActivity
 import app.lawnchair.nexuslauncher.OverlayCallbackImpl
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.modepresets.ModePresetsEntryPoint
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.root.RootHelperManager
 import app.lawnchair.root.RootNotAvailableException
@@ -394,6 +395,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
 
         popup.show()
+        ModePresetsEntryPoint.attachHoldMenuBlur(popup)
         return popup
     }
 

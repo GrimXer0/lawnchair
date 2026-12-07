@@ -59,6 +59,7 @@ import com.google.android.msdl.data.model.MSDLToken;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.lawnchair.modepresets.ModePresetsEntryPoint;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.ui.popup.LauncherOptionsPopup;
@@ -198,6 +199,7 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
         }
 
         popup.show();
+        ModePresetsEntryPoint.attachHoldMenuBlur(popup);
         return popup;
     }
 
