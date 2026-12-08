@@ -2,11 +2,14 @@ package app.lawnchair.modepresets
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.util.Log
 import android.util.TypedValue
+import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -18,7 +21,6 @@ import com.android.launcher3.R
 import com.android.launcher3.views.AbstractSlideInView
 import com.android.systemui.shared.system.BlurUtils
 import kotlin.math.abs
-import kotlin.math.max
 
 /**
  * Adds Material You frosted-glass blur to the Widgets bottom sheet and the Home Screen
@@ -26,14 +28,13 @@ import kotlin.math.max
  */
 object SurfaceBlurHelper {
 
+    private const val TAG = "SurfaceBlurHelper"
+    private const val WIDGETS_ICON_BLUR_MAX_PX = 42f
+    private const val POPUP_BLUR_RADIUS_PX = 84
     private const val POPUP_CORNER_RADIUS_DP = 28f
     private const val WIDGETS_TOP_CORNER_RADIUS_DP = 28f
     private const val WIDGETS_SHEET_ALPHA = 142 // ~56% translucent Material You glass
     private const val WIDGETS_CARD_ALPHA = 98 // ~38% translucent card over blurred sheet
-    private const val HOLD_MENU_GLASS_ALPHA = 160 // ~63% bright frosted Material You glass
-    private const val HOLD_MENU_STROKE_ALPHA = 42
-    private const val HOLD_MENU_TARGET_DEPTH = 0.72f
-    private const val HOLD_MENU_ICON_BLUR_MAX_PX = 28f
 
     fun attachWidgetsBlur(sheet: ViewGroup, content: ViewGroup) {
         if (!BlurUtils.supportsBlursOnWindows()) return
@@ -75,6 +76,9 @@ object SurfaceBlurHelper {
                 lastProgress = progress
                 applyWidgetsBackdropBlur(launcher, progress, initialDepth)
             }
+            // BaseDepthControllerImpl clears workspace/hotseat RenderEffect while on NORMAL state,
+            // so re-apply the app icon blur behind the widgets panel on every frame.
+            applyWorkspaceIconBlur(launcher, WIDGETS_ICON_BLUR_MAX_PX * progress)
             true
         }
 
@@ -96,39 +100,76 @@ object SurfaceBlurHelper {
         sheet.addOnAttachStateChangeListener(attachListener)
     }
 
-    /**
-     * Applies a bright, translucent Material You frosted-glass card to the Home Screen hold menu
-     * (`OptionsPopupView`) and drives Launcher's native [DepthController] compositor blur so the
-     * wallpaper and workspace behind it blur smoothly in real time without storage permissions.
-     */
     fun attachHoldMenuBlur(popup: ViewGroup) {
+        if (!BlurUtils.supportsBlursOnWindows()) return
         val context = popup.context
-        val launcher = LawnchairLauncher.instance ?: return
+        val cornerRadiusPx = dp(context, POPUP_CORNER_RADIUS_DP)
 
-        popup.background = createHoldMenuGlassDrawable(context)
+        // Apply a single seamless translucent Material You glass card to the popup container
+        // so there are no opaque seams between the wallpaper carousel and menu items.
+        val glassBg = createTranslucentSurfaceDrawable(
+            context = context,
+            alpha = 176, // ~69% translucent frosted Material You glass
+            topCornerDp = POPUP_CORNER_RADIUS_DP,
+            bottomCornerDp = POPUP_CORNER_RADIUS_DP,
+        )
+        popup.background = glassBg
         popup.clipToOutline = true
         popup.elevation = dp(context, 10f)
+
+        // Strip opaque child item backgrounds while keeping touch feedback ripple.
         clearChildItemBackgrounds(popup)
 
-        if (!BlurUtils.supportsBlursOnWindows()) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
 
-        val initialDepth = runCatching { launcher.depthController.stateDepth.value }.getOrDefault(0f)
-        val peakDepth = max(initialDepth, HOLD_MENU_TARGET_DEPTH)
-        var lastProgress = -1f
+        var blurLayer: SurfaceControl? = null
+        val location = IntArray(2)
+        val cropRect = Rect()
+
+        fun ensureBlurLayer(): SurfaceControl? {
+            if (blurLayer != null && blurLayer!!.isValid) return blurLayer
+            val parentSurface = popup.viewRootImpl?.surfaceControl ?: return null
+            if (!parentSurface.isValid) return null
+            return try {
+                SurfaceControl.Builder()
+                    .setName("HoldMenuBlurLayer")
+                    .setParent(parentSurface)
+                    .setOpaque(false)
+                    .setEffectLayer()
+                    .build()
+                    .also { blurLayer = it }
+            } catch (t: Throwable) {
+                Log.w(TAG, "Failed to create hold menu blur SurfaceControl", t)
+                null
+            }
+        }
 
         val preDrawListener = ViewTreeObserver.OnPreDrawListener {
-            val progress = popup.alpha.coerceIn(0f, 1f)
-            if (abs(progress - lastProgress) > 0.005f) {
-                lastProgress = progress
-                try {
-                    launcher.depthController.stateDepth.value =
-                        initialDepth + (peakDepth - initialDepth) * progress
-                } catch (_: Throwable) {
-                }
+            val layer = ensureBlurLayer() ?: return@OnPreDrawListener true
+            val parentSurface = popup.viewRootImpl?.surfaceControl ?: return@OnPreDrawListener true
+            if (!layer.isValid || !parentSurface.isValid) return@OnPreDrawListener true
+
+            val w = (popup.width * popup.scaleX).toInt()
+            val h = (popup.height * popup.scaleY).toInt()
+            if (w <= 0 || h <= 0) return@OnPreDrawListener true
+
+            popup.getLocationInWindow(location)
+            val radius = (POPUP_BLUR_RADIUS_PX * popup.alpha).toInt().coerceAtLeast(0)
+            cropRect.set(0, 0, w, h)
+
+            try {
+                SurfaceControl.Transaction()
+                    .setRelativeLayer(layer, parentSurface, -1)
+                    .setPosition(layer, location[0].toFloat(), location[1].toFloat())
+                    .setCrop(layer, cropRect)
+                    .setCornerRadius(layer, cornerRadiusPx * popup.scaleX)
+                    .setBackgroundBlurRadius(layer, radius)
+                    .setAlpha(layer, popup.alpha)
+                    .show(layer)
+                    .apply()
+            } catch (t: Throwable) {
+                Log.w(TAG, "Failed to update hold menu blur SurfaceControl", t)
             }
-            // BaseDepthControllerImpl clears workspace/hotseat RenderEffect while on NORMAL state,
-            // so re-apply the icon blur on depthBlurTargets after DepthController runs.
-            applyWorkspaceIconBlur(launcher, HOLD_MENU_ICON_BLUR_MAX_PX * progress)
             true
         }
 
@@ -140,11 +181,16 @@ object SurfaceBlurHelper {
             override fun onViewDetachedFromWindow(v: View) {
                 v.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
                 v.removeOnAttachStateChangeListener(this)
-                clearWorkspaceIconBlur(launcher)
-                try {
-                    launcher.depthController.stateDepth.value = initialDepth
-                } catch (_: Throwable) {
+                blurLayer?.let { sc ->
+                    try {
+                        if (sc.isValid) {
+                            SurfaceControl.Transaction().remove(sc).apply()
+                        }
+                        sc.release()
+                    } catch (_: Throwable) {
+                    }
                 }
+                blurLayer = null
             }
         }
 
@@ -177,23 +223,6 @@ object SurfaceBlurHelper {
                 target.invalidate()
             }
         } catch (_: Throwable) {
-        }
-    }
-
-    private fun createHoldMenuGlassDrawable(context: Context): GradientDrawable {
-        val baseColor = try {
-            ColorTokens.SurfaceContainerHighest.resolveColor(context)
-        } catch (_: Throwable) {
-            ColorTokens.Surface.resolveColor(context)
-        }
-        return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(context, POPUP_CORNER_RADIUS_DP)
-            setColor(ColorUtils.setAlphaComponent(baseColor, HOLD_MENU_GLASS_ALPHA))
-            setStroke(
-                dp(context, 1f).toInt().coerceAtLeast(1),
-                ColorUtils.setAlphaComponent(Color.WHITE, HOLD_MENU_STROKE_ALPHA),
-            )
         }
     }
 
@@ -312,6 +341,7 @@ object SurfaceBlurHelper {
     }
 
     private fun clearWidgetsBackdropBlur(launcher: LawnchairLauncher, initialDepth: Float) {
+        clearWorkspaceIconBlur(launcher)
         try {
             launcher.depthController.stateDepth.value = initialDepth
         } catch (_: Throwable) {
