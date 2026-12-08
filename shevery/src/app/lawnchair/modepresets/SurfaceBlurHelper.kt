@@ -2,7 +2,10 @@ package app.lawnchair.modepresets
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
@@ -30,6 +33,7 @@ object SurfaceBlurHelper {
     private const val HOLD_MENU_GLASS_ALPHA = 160 // ~63% bright frosted Material You glass
     private const val HOLD_MENU_STROKE_ALPHA = 42
     private const val HOLD_MENU_TARGET_DEPTH = 0.72f
+    private const val HOLD_MENU_ICON_BLUR_MAX_PX = 28f
 
     fun attachWidgetsBlur(sheet: ViewGroup, content: ViewGroup) {
         if (!BlurUtils.supportsBlursOnWindows()) return
@@ -122,6 +126,9 @@ object SurfaceBlurHelper {
                 } catch (_: Throwable) {
                 }
             }
+            // BaseDepthControllerImpl clears workspace/hotseat RenderEffect while on NORMAL state,
+            // so re-apply the icon blur on depthBlurTargets after DepthController runs.
+            applyWorkspaceIconBlur(launcher, HOLD_MENU_ICON_BLUR_MAX_PX * progress)
             true
         }
 
@@ -133,6 +140,7 @@ object SurfaceBlurHelper {
             override fun onViewDetachedFromWindow(v: View) {
                 v.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
                 v.removeOnAttachStateChangeListener(this)
+                clearWorkspaceIconBlur(launcher)
                 try {
                     launcher.depthController.stateDepth.value = initialDepth
                 } catch (_: Throwable) {
@@ -144,6 +152,32 @@ object SurfaceBlurHelper {
             popup.viewTreeObserver.addOnPreDrawListener(preDrawListener)
         }
         popup.addOnAttachStateChangeListener(attachListener)
+    }
+
+    private fun applyWorkspaceIconBlur(launcher: LawnchairLauncher, blurPx: Float) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        try {
+            val effect = if (blurPx > 0.5f) {
+                RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.DECAL)
+            } else {
+                null
+            }
+            launcher.depthBlurTargets.forEach { target ->
+                target.setRenderEffect(effect)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun clearWorkspaceIconBlur(launcher: LawnchairLauncher) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        try {
+            launcher.depthBlurTargets.forEach { target ->
+                target.setRenderEffect(null)
+                target.invalidate()
+            }
+        } catch (_: Throwable) {
+        }
     }
 
     private fun createHoldMenuGlassDrawable(context: Context): GradientDrawable {
